@@ -1,0 +1,37 @@
+
+from classes.move import Move
+
+class Monster():
+    def __init__(self,name:str,maxHP:int,normDam:int,normDef:int,specDam:int,specDef:int,speed:int,monType:list[str],moves:list[Move]=None):
+        self.__name=name
+        self.__TYPE=[monType] if isinstance(monType, str) else monType
+        self.__maxHp=maxHP
+        self.curHp=self.__maxHp
+        self.__normalDamage=normDam
+        self.__normalDefense=normDef
+        self.__specialDamage=specDam
+        self.__specialDefense=specDef
+        self.__speed=speed
+        self.statuses=[]
+        self.moves=(moves if moves is not None else [])
+        self.__level=0
+        self.xp=0
+
+    def getMaxHp(self):
+        return self.__maxHp
+    def getNormDam(self):
+        return self.__normalDamage
+    def getSpecDam(self):
+        return self.__specialDamage
+    def getNormDef(self):
+        return self.__normalDefense
+    def getSpecDef(self):
+        return self.__specialDefense
+    def getSpeed(self):
+        return self.__speed
+    def getLevel(self):
+        return self.__level
+    def getType(self) -> list:
+        return self.__TYPE
+    def getName(self):
+        return self.__name
