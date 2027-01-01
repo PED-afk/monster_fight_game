@@ -1,41 +1,49 @@
 
 
 class Move():
-    def __init__(self,name:str,moveType:str, accuracy:float, contactType:str, effects:list[dict],sucMessage:str, canTarget:list[bool]|dict):
+    def __init__(self, name:str, moveType:str, accuracy:float, hitMessage:str, contactType:str, damage:int, appliedEffects:list[dict], canTarget:list[bool]|dict, desc:str):
         """
         name: just a str to print in menus and when used
         moveType: from Types() class
         accuracy: chance to hit target (0.0-1.0)
         contactType: from MoveContactTypes() class
-        effect: list MoveEffects() class vars
+        effect: from MoveEffects()
         """
         
         self.__name=name
         self.__type=moveType
         self.__accuracy=accuracy
-        self.__contactType=contactType
-        self.__effects=effects
-        self.__successMessage=sucMessage
+        self.__contType=contactType
+        self.__dmg=damage
+        self.__effects=appliedEffects
+        self.__hitMes=hitMessage
         if isinstance(canTarget,list):
+            while len(canTarget)<4:
+                canTarget.append(False)
             self.__canTarget=canTarget[:4] #enemy front, back, self front, back, can target self
         elif isinstance(canTarget,dict):
             canTarget={}
             self.__canTarget=[canTarget.setdefault("enF",False),canTarget.setdefault("enB",False),canTarget.setdefault("owF",False),canTarget.setdefault("owB",False),canTarget.setdefault("self",False)]
-        if not self.__canTarget[0] and not self.__canTarget[1] and not self.__canTarget[2]:
-            print(f"Invalid canTarget for {self.__name}")
+        if not self.__canTarget[0] and not self.__canTarget[1] and not self.__canTarget[2] and not self.__canTarget[4]: #any enemy, own front, self
+            print(f"Invalid canTarget for '{self.__name}'")
+        self.__desc=desc
     
     def getName(self):
         return self.__name
+    def getDesc(self):
+        return self.__desc
     def getType(self):
         return self.__type
     def getDamage(self):
-        return self.__baseDamage
+        return self.__dmg
     def getAcc(self):
         return self.__accuracy
     def getEffect(self):
         return self.__effects
     def getContactType(self):
-        return self.__contactType
+        return self.__contType
+    def getMessage(self):
+        return self.__hitMes
     
     def getCanTarget(self):
         return self.__canTarget
@@ -59,23 +67,25 @@ class MoveContactTypes():
         EASY_CHANCE="aimed"
         HARD_CHANCE="aimless"
         IGNO_CHANCE="forced"
+        SPED_CHANCE="speed_maters" #if attacker speed bigger hits otherwise try
     PHYS_FORCE=__TargetType().PHYSICAL+TargetingType().IGNO_CHANCE
     PHYS_AIM=__TargetType().PHYSICAL+TargetingType().NORM_CHANCE
+    PHYS_AIM_SPEED=__TargetType().PHYSICAL+TargetingType().SPED_CHANCE
+    
     PSY_FORCE=__TargetType().PSYCHIC+TargetingType().IGNO_CHANCE
     PSY_AIM=__TargetType().PSYCHIC+TargetingType().NORM_CHANCE
     
 class MoveEffects():
     """
     """
-    
-    DAMAGE="dam"
-    DEFFENSE="def"
+    DAMAGE="dmg"
+    DEFENSE="def"
     LUCK="luck"
-    HEAL="heal"
     HEAL_SELF="self_heal"
     SPEED="speed"
 
-    CONFUSED_FOR="conf"
-    BURN_FOR="burn"
-    POISONED_FOR="poison"
-    NICE_POISONED_FOR="poison_until_1"
+    CONFUSED="conf"
+    BURN="burn"
+    POISONED="poison"
+    NICE_POISONED="poison_until_1"
+    WET="wet"

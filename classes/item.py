@@ -1,4 +1,5 @@
 
+BALL_ITEMS_NAME="Cap"
 
 class Item():
     def __init__(self,name:str,cost:int,effect:dict):

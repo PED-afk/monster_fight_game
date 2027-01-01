@@ -4,6 +4,9 @@ from classes.trainer import Trainer
 from classes.move import Move, MoveContactTypes, MoveEffects
 from logPrinter.logPrinter import _Colors
 from data.types import Types
+from classes.item import BALL_ITEMS_NAME
+
+from data.mons import *
 
 import random
 
@@ -23,7 +26,8 @@ def getValidInput(quest:str,reason:str,inputType:type,ranges:list[list|str]):
     print("")
     return userInput
 
-def printTeam(team:list[Monster], exclude:int):
+def printTeam(team:list[Monster], exclude:int) -> int:
+    c=0
     for i,mon in enumerate(team):
         if mon is not None:
             if i==exclude:
@@ -32,6 +36,8 @@ def printTeam(team:list[Monster], exclude:int):
                 print(f"[{i}] {mon.getName()}[{"/".join(mon.getType())}]\tHP: {mon.curHp}/{mon.getMaxHp()}")
         else:
             print("[#]")
+        c=i
+    return c+1
 
 def evalWeakness(attackType:str,defType:str):
     from classes.weakness import Weakness
@@ -39,7 +45,7 @@ def evalWeakness(attackType:str,defType:str):
     
 
 def evalMove(attacker:Monster,reciever:Monster,move:Move):
-    ignorHitChance=MCT.TargetingType.IGNO_CHANCE in move.getContactType()
+    ignorHitChance=MoveContactTypes.TargetingType.IGNO_CHANCE in move.getContactType()
     hitChanceSpeedBoost=attacker.getSpeed()-reciever.getSpeed() #-100 - 100
     baseDamage=attacker.getNormDam()-reciever.getNormDef() #0 - 100
     specDamage=attacker.getSpecDam()-reciever.getSpecDef() #0 - 100
@@ -59,7 +65,7 @@ def evalMove(attacker:Monster,reciever:Monster,move:Move):
 def evalItem():
     pass
 
-def fight(trainer1:Trainer, trainer2:Trainer,starts:int=0):
+def fight(trainer1:Trainer, trainer2:Trainer,starts:int,allowCapture:bool):
     userInput=None
     userInput2=None
     turn=starts
@@ -157,23 +163,33 @@ def fight(trainer1:Trainer, trainer2:Trainer,starts:int=0):
                         alreadySentBack=True
                     elif selectedMove==i+1: #items
                         i=0
+                        c=None
                         for item, count in curTrainer.items.items():
-                            print(f"[{i}] {item.getName()}:\t{count}")
+                            if not allowCapture and item.getName()==BALL_ITEMS_NAME:
+                                print(f"[*] {item.getName()}:\t{count}")
+                                c=i
+                            else:
+                                print(f"[{i}] {item.getName()}:\t{count}")
                             i+=1
                         print(f"[{i+1}] Back")
-                        userInput=getValidInput("Select an item to use.","Invalid input.",int,[[0,i+1]])
+                        if c is not None:
+                            userInput=getValidInput("Select an item to use.","Invalid input.",int,[[0,c-1],[c+1,i+1]])
+                        else:
+                            userInput=getValidInput("Select an item to use.","Invalid input.",int,[[0,i+1]])
                         if userInput!=i+1:
                             evalItem()
                     elif selectedMove==i+2: #team
-                        printTeam(curTrainer.team,curTrainer.activeMon)
-                        userInput=getValidInput("Select a monster to send out: ","Invalid input.",int,[[0,curTrainer.activeMon-1],[curTrainer.activeMon+1,len(curTrainer.team)-1]])
-                        userInput2=getValidInput(f"Where to send it.\n{_Colors.BOLD}[0]{_Colors.END} to front\n{_Colors.BOLD}[1]{_Colors.END} to back","Invalid input.",int,[[0,1]])
-                        if userInput2==0:
-                            curTrainer.activeMon=userInput
-                            print(f"{curTrainerName} sent {curTrainer.team[curTrainer.activeMon].getName()} to the front!")
-                        else:
-                            curTrainer.backMon=userInput
-                            print(f"{curTrainerName} sent {curTrainer.team[curTrainer.backMon].getName()} to the front!")
+                        print(f"[{printTeam(curTrainer.team,curTrainer.activeMon)}] Back")
+                        userInput=getValidInput("Select a monster to send out: ","Invalid input.",int,[[0,curTrainer.activeMon-1],[curTrainer.activeMon+1,len(curTrainer.team)-1],[6,6]])
+                        if userInput!=6:
+                            userInput2=getValidInput(f"Where to send the Monster.\n{_Colors.BOLD}[0]{_Colors.END} to front\n{_Colors.BOLD}[1]{_Colors.END} to back: ","Invalid input.",int,[[0,1]])
+                            if userInput2==0:
+                                curTrainer.activeMon=userInput
+                                print(f"{curTrainerName} sent {curTrainer.team[curTrainer.activeMon].getName()} to the front!")
+                            else:
+                                curTrainer.backMon=userInput
+                                print(f"{curTrainerName} sent {curTrainer.team[curTrainer.backMon].getName()} to the front!")
+                            validTurnDone=True
                     else: #mon move selected
                         enemyFront=otherTrainer.team[otherTrainer.activeMon]
                         if otherTrainer.backMon is not None:
@@ -256,28 +272,11 @@ def fight(trainer1:Trainer, trainer2:Trainer,starts:int=0):
             
 
 if __name__ == "__main__":
-    #{"enF":True,"enB":True,"owF":True,"owB":True}
-    MCT=MoveContactTypes
-    ME=MoveEffects
-    move01=Move("Tackle",Types.NORMAL,1.0,MCT.PHYS_FORCE,[{ME.DAMAGE:6}],"",{"enF":True})
-    move02=Move("Posinous Water",Types.WATER,0.5,MCT.PHYS_AIM,[{ME.POISONED_FOR:2}],"",{"enF":True,"enB":True})
-    move06=Move("Tough Luck",Types.EARTH,0.5,MCT.PSY_FORCE,[{ME.DEFFENSE:1,ME.LUCK:1}],"",{"enF":True,"enB":True})
-    move03=Move("Posion",Types.PLANT,0.5,MCT.PHYS_AIM,[{ME.POISONED_FOR:3}],"",{"enF":True,"enB":True})
-    move04=Move("Nice Posion",Types.PLANT,0.5,MCT.PHYS_AIM,[{ME.NICE_POISONED_FOR:3}],"",{"enF":True,"enB":True,"owF":True})
-    move05=Move("Heal",Types.EARTH,1.0,MCT.PSY_FORCE,[{ME.HEAL:5}],"",{"owF":True,"owB":True,"self":True})
-    
-    move07=Move("Life Drain",Types.WATER,1.0,MCT.PHYS_FORCE,[{ME.HEAL_SELF:5,ME.DAMAGE:5,ME.LUCK:1}],"",{"enF":True,"enB":True,"owF":True,"owB":True})
-    move08=Move("Flames",Types.FIRE,0.5,MCT.PHYS_AIM,[{ME.DAMAGE:5,"burn":3}],"",{"enF":True,"enB":True,"owF":True,"owB":True})
-    move09=Move("Whirls",Types.WIND,1.0,MCT.PHYS_FORCE,[{"dizzy":5,ME.DAMAGE:10}],"",{"enF":True,"enB":True,"owF":True,"owB":True})
-    move0A=Move("Heat Drain",Types.FIRE,1.0,MCT.PSY_FORCE,[{ME.SPEED:-2,ME.DAMAGE:5}],"",{"enF":True,"enB":True,"owF":True,"owB":True})
-    
-    m1=Monster("Tank 1",10,10,10,10,10,10,[Types.NORMAL,Types.EARTH],[move01,move06])
-    m2=Monster("Tank 2",10,10,10,10,10,10,[Types.WATER],[move02,move07])
-    m3=Monster("Damage 1",10,10,10,10,10,10,[Types.EARTH,Types.FIRE],[move0A,move08])
-    m3=Monster("Healer 1",10,10,10,10,10,10,[Types.WATER,Types.PLANT],[move03,move04])
+    #{"enF":True,"enB":True,"owF":True,"owB":True,"self":True}
     t1=Trainer("Red",[m3,m1],100,{},False)
     t2=Trainer("Blue",[m2],100,{},True)
-    fight(t1,t2,0)
+    t2=Trainer("Blue",[m2,m4],100,{},False)
+    fight(t1,t2,0,False)
 
 
 
