@@ -8,12 +8,12 @@ class Trainer():
         self.__ISAI=isAITrainer
         self.__NAME=name
         self.team=team
+        while len(self.team)!=6:
+            self.team.append(None)
         self.money=money
         self.items=items
         self.activeMon=None
-        self.setNewActive=False
         self.backMon=None
-        self.setNewBackMon=False
     
     def getName(self):
         return self.__NAME
@@ -27,7 +27,7 @@ class Trainer():
     def aliveCount(self) -> dict:
         alive={}
         for i, mon in enumerate(self.team):
-            if mon.curHp>0:
+            if mon is not None and mon.curHp>0:
                 alive[i]=1
             else:
                 alive[i]=0
